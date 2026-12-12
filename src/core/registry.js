@@ -74,6 +74,20 @@ function keywordRefLiteral(p, start) {
 /** The parse function under `key` in `table`, or undefined. */
 export const syntaxOf = (table, key) => {
   const fn = read(table, key);
+  // The same name-before-a-dot rule for the `in` operator: a term that ends right before `in.foo` (the next
+  // rule's head) must not swallow that head as membership, so the token is read as the name it is and the
+  // term ends there. `x in xs` and `x in in.foo` keep the operator: their `in` is not right before a dot.
+  if (table === 'infix' && key === 'in' && fn !== undefined) {
+    return (p, left, op) => {
+      const dot = p.peek();
+      if (op.value === 'in' && dot.value === '.' && dot.start === op.end) {
+        op.type = 'ident';
+        p.reset({ pos: p.pos - 1, wildcardCount: p.wildcardCount });
+        return left;
+      }
+      return fn(p, left, op);
+    };
+  }
   if (table !== 'literal' || fn === undefined || !KEYWORD_REF_LITERALS.has(key)) return fn;
   return (p, start) => (p.peek().value === '.' && p.peek().start === start.end
     ? keywordRefLiteral(p, start)
