@@ -71,6 +71,13 @@ test('a keyword before a dot is a name in a head, a body and a term', () => {
   assert.deepEqual(value(m, 'data.test'), { true: { foo: ['a'] }, some: { foo: ['b'] }, p: ['a'], q: true });
 });
 
+test('an in head after a contains rule is a name, membership stays the operator', () => {
+  const m = 'package test\nin.foo contains "a"\nin.foo contains "c" if { true }\np := in.foo';
+  assert.deepEqual(value(m, 'data.test'), { in: { foo: ['a', 'c'] }, p: ['a', 'c'] });
+  // `x in in.foo`: the first `in` stays membership, the second is the ref head's name.
+  assert.equal(value('package test\nin.foo contains "a"\np if { "a" in in.foo }'), true);
+});
+
 test('equal number keys are one key, first spelling stands', () => {
   const m = 'package test\np[q].r := 1 if { q := 1.0 }\np[q].r := 1 if { q := 1 }';
   assert.deepEqual(value(m), { '1.0': { r: 1 } });
